@@ -61,6 +61,11 @@ def pct(value: float) -> str:
     return f"{value * 100:.1f}%"
 
 
+def signed_pct(value: float) -> str:
+    sign = "+" if value >= 0 else ""
+    return f"{sign}{pct(value)}"
+
+
 def fmt_ci(lo: float, hi: float) -> str:
     return f"[{pct(lo)}, {pct(hi)}]"
 
@@ -157,9 +162,9 @@ def main() -> None:
     adv_vs_greedy = adv_acc - greedy_acc
     sc_vs_greedy  = sc_acc  - greedy_acc
 
-    out(f"\n  Delta (ADV − SC):       {pct(adv_vs_sc):>+7}")
-    out(f"  Delta (ADV − Greedy):   {pct(adv_vs_greedy):>+7}")
-    out(f"  Delta (SC  − Greedy):   {pct(sc_vs_greedy):>+7}")
+    out(f"\n  Delta (ADV − SC):       {signed_pct(adv_vs_sc):>8}")
+    out(f"  Delta (ADV − Greedy):   {signed_pct(adv_vs_greedy):>8}")
+    out(f"  Delta (SC  − Greedy):   {signed_pct(sc_vs_greedy):>8}")
 
     # ── 3. McNemar's tests ────────────────────────────────────────────────────
     out(section("3. MCNEMAR'S TEST (paired significance)"))
@@ -262,14 +267,6 @@ def main() -> None:
             "(b) treat as a weak positive and test heterogeneous models to see if "
             "the signal strengthens."
         )
-    elif not effect_passes and sig_passes:
-        verdict = "INCONCLUSIVE"
-        explanation = (
-            f"Statistically significant (p = {p_adv_sc:.4f}) but effect size "
-            f"({pct(adv_vs_sc)}) is below the pre-registered 5pp threshold. "
-            "A real but small effect exists. Recommended: pivot to heterogeneous "
-            "models before any infrastructure investment."
-        )
     elif adv_vs_sc < 0:
         verdict = "FAIL (ADV HURTS)"
         explanation = (
@@ -278,6 +275,14 @@ def main() -> None:
             "actively harming accuracy at this scale. Pre-registered fail condition met. "
             "Pivot immediately to heterogeneous models (Qwen 1.5B + Phi-2 or Gemma 2B). "
             "Do not rationalize this result."
+        )
+    elif sig_passes:
+        verdict = "INCONCLUSIVE"
+        explanation = (
+            f"Statistically significant (p = {p_adv_sc:.4f}) but effect size "
+            f"({pct(adv_vs_sc)}) is below the pre-registered 5pp threshold. "
+            "A real but small effect exists. Recommended: pivot to heterogeneous "
+            "models before any infrastructure investment."
         )
     else:
         verdict = "FAIL"

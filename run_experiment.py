@@ -103,6 +103,8 @@ def resolve_model_name(client: OpenAI) -> str:
             "Cannot connect to LM Studio at http://localhost:1234. "
             "Make sure the server is running (Local Server tab → Start Server)."
         )
+    except Exception as exc:
+        _fatal(f"Unexpected error listing models: {exc}")
 
 
 def _fatal(message: str) -> None:
@@ -265,7 +267,7 @@ def run_adversarial(
         transcript_parts.append(f"\n=== CRITIQUE (Round {round_num}) ===\n{critique}")
 
         no_errors = re.search(
-            r"no errors found|solution is correct|the answer is correct",
+            r"no errors found",
             critique,
             re.IGNORECASE,
         )
@@ -376,7 +378,7 @@ def main() -> None:
             "Resuming from where we left off."
         )
 
-    remaining = [p for i, p in enumerate(problems) if i not in completed_ids]
+    remaining = [(i, p) for i, p in enumerate(problems) if i not in completed_ids]
     print(f"[INFO] Problems remaining: {len(remaining)}")
 
     if not remaining:
@@ -391,8 +393,7 @@ def main() -> None:
     problems_failed = 0
 
     with tqdm(total=len(remaining), unit="problem", ncols=72) as pbar:
-        for item in remaining:
-            problem_id = next(i for i, p in enumerate(problems) if p is item)
+        for problem_id, item in remaining:
             question = item["question"]
             ground_truth = extract_answer(item["answer"])
 
